@@ -29,7 +29,7 @@ namespace TwilightImperiumUltimate.Web.Resources {
         private static global::System.Globalization.CultureInfo resourceCulture;
         
         [global::System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("Microsoft.Performance", "CA1811:AvoidUncalledPrivateCode")]
-        internal ValidationMessages() {
+        public ValidationMessages() {
         }
         
         /// <summary>
@@ -61,7 +61,16 @@ namespace TwilightImperiumUltimate.Web.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Username is required..
+        ///   Looks up a localized string similar to Password is required..
+        /// </summary>
+        public static string Login_EmptyPassword {
+            get {
+                return ResourceManager.GetString("Login_EmptyPassword", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter your username or email address..
         /// </summary>
         public static string Login_EmptyUsername {
             get {
@@ -70,11 +79,11 @@ namespace TwilightImperiumUltimate.Web.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Password is required..
+        ///   Looks up a localized string similar to Content is required..
         /// </summary>
-        public static string Login_EmptyPassword {
+        public static string NewsAdmin_EmptyContent {
             get {
-                return ResourceManager.GetString("Login_EmptyPassword", resourceCulture);
+                return ResourceManager.GetString("NewsAdmin_EmptyContent", resourceCulture);
             }
         }
         
@@ -97,83 +106,20 @@ namespace TwilightImperiumUltimate.Web.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Content is required..
-        /// </summary>
-        public static string NewsAdmin_EmptyContent {
-            get {
-                return ResourceManager.GetString("NewsAdmin_EmptyContent", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Title is required..
-        /// </summary>
-        public static string WebsiteAdmin_EmptyTitle {
-            get {
-                return ResourceManager.GetString("WebsiteAdmin_EmptyTitle", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Title must be 100 characters or fewer..
-        /// </summary>
-        public static string WebsiteAdmin_TitleTooLong {
-            get {
-                return ResourceManager.GetString("WebsiteAdmin_TitleTooLong", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Description is required..
-        /// </summary>
-        public static string WebsiteAdmin_EmptyDescription {
-            get {
-                return ResourceManager.GetString("WebsiteAdmin_EmptyDescription", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Description must be 500 characters or fewer..
-        /// </summary>
-        public static string WebsiteAdmin_DescriptionTooLong {
-            get {
-                return ResourceManager.GetString("WebsiteAdmin_DescriptionTooLong", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Website link is required..
-        /// </summary>
-        public static string WebsiteAdmin_EmptyWebsitePath {
-            get {
-                return ResourceManager.GetString("WebsiteAdmin_EmptyWebsitePath", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Website link must be a valid absolute URL..
-        /// </summary>
-        public static string WebsiteAdmin_WebsitePathNotValid {
-            get {
-                return ResourceManager.GetString("WebsiteAdmin_WebsitePathNotValid", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Image must be 2 MB or smaller..
-        /// </summary>
-        public static string WebsiteAdmin_ImageTooLarge {
-            get {
-                return ResourceManager.GetString("WebsiteAdmin_ImageTooLarge", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Passwords must match..
         /// </summary>
         public static string Register_ConfirmPasswordMatch {
             get {
                 return ResourceManager.GetString("Register_ConfirmPasswordMatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Email cannot exceed 256 characters..
+        /// </summary>
+        public static string Register_EmailLength {
+            get {
+                return ResourceManager.GetString("Register_EmailLength", resourceCulture);
             }
         }
         
@@ -201,6 +147,15 @@ namespace TwilightImperiumUltimate.Web.Resources {
         public static string Register_EmptyPassword {
             get {
                 return ResourceManager.GetString("Register_EmptyPassword", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Username is required..
+        /// </summary>
+        public static string Register_EmptyUserName {
+            get {
+                return ResourceManager.GetString("Register_EmptyUserName", resourceCulture);
             }
         }
         
@@ -250,6 +205,24 @@ namespace TwilightImperiumUltimate.Web.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Username cannot exceed 256 characters..
+        /// </summary>
+        public static string Register_UserNameLength {
+            get {
+                return ResourceManager.GetString("Register_UserNameLength", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Username can contain only English letters, digits, periods, underscores, hyphens and plus signs..
+        /// </summary>
+        public static string Register_UserNameRequirements {
+            get {
+                return ResourceManager.GetString("Register_UserNameRequirements", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Passwords must match..
         /// </summary>
         public static string ResetPassword__ConfirmPasswordMatch {
@@ -268,7 +241,7 @@ namespace TwilightImperiumUltimate.Web.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Password reset code cannot be empty!.
+        ///   Looks up a localized string similar to Open the full link in your recovery email or request a new link..
         /// </summary>
         public static string ResetPassword_EmptyResetCode {
             get {
@@ -318,6 +291,69 @@ namespace TwilightImperiumUltimate.Web.Resources {
         public static string ResetPassword_PasswordSixCharacters {
             get {
                 return ResourceManager.GetString("ResetPassword_PasswordSixCharacters", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Description must be 500 characters or fewer..
+        /// </summary>
+        public static string WebsiteAdmin_DescriptionTooLong {
+            get {
+                return ResourceManager.GetString("WebsiteAdmin_DescriptionTooLong", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Description is required..
+        /// </summary>
+        public static string WebsiteAdmin_EmptyDescription {
+            get {
+                return ResourceManager.GetString("WebsiteAdmin_EmptyDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Title is required..
+        /// </summary>
+        public static string WebsiteAdmin_EmptyTitle {
+            get {
+                return ResourceManager.GetString("WebsiteAdmin_EmptyTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Website link is required..
+        /// </summary>
+        public static string WebsiteAdmin_EmptyWebsitePath {
+            get {
+                return ResourceManager.GetString("WebsiteAdmin_EmptyWebsitePath", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Image must be 2 MB or smaller..
+        /// </summary>
+        public static string WebsiteAdmin_ImageTooLarge {
+            get {
+                return ResourceManager.GetString("WebsiteAdmin_ImageTooLarge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Title must be 100 characters or fewer..
+        /// </summary>
+        public static string WebsiteAdmin_TitleTooLong {
+            get {
+                return ResourceManager.GetString("WebsiteAdmin_TitleTooLong", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Website link must be a valid absolute URL..
+        /// </summary>
+        public static string WebsiteAdmin_WebsitePathNotValid {
+            get {
+                return ResourceManager.GetString("WebsiteAdmin_WebsitePathNotValid", resourceCulture);
             }
         }
     }

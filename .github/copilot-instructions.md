@@ -12,6 +12,19 @@ Before non-trivial changes, check `docs/solution-overview.md`, `docs/project-str
 - Update tests/docs when behavior, architecture, commands, or conventions change. Summarize changed files and assumptions.
 - Fix data issues via seed source lists rather than manual migration edits.
 
+## Frozen: account flows (never modify)
+
+Login, registration, password reset/recovery and email confirmation (including resending) work correctly and must not break. **Never change their code**, including for refactoring, cleanup, formatting, renaming, restyling, upgrades or "improvements". This overrides every other instruction file.
+
+Frozen code, wherever it lives (the list is not exhaustive):
+
+- Web: `Pages/Account/` (`Login*`, `Register*`, `PasswordReset*`, `Resend*`, `ConfirmEmail*`, `AccountSubmission.cs`), `Models/Account/`, `Validators/Account/`, `Services/Authentication/`.
+- API: `Controllers/RegistrationController.cs`, `Email/`, `Services/AccountSignInManager.cs`.
+- Business/Contracts: `Business/Email/`, `Business/Logic/Users/AccountRegistration.cs`, `Contracts/ApiContracts/Account/`.
+- Their tests, resource strings and validation messages.
+
+Shared code these flows depend on (for example `ResponsiveTextBox`, `ResponsivePassword`, `ResponsiveForm`, `ResponsiveFormField`, `ResponsiveButton`, `app.css`, Identity/email setup in `Program.cs` and service registrations, user repository, API HTTP client) may only change if the flows' behavior and appearance stay identical. If that can't be guaranteed, don't make the change; tell the user why.
+
 ## Architecture (dependency direction)
 
 `Web → Contracts`. `API → Business, Contracts`. `Business → DataAccess, Draft, Tigl`. `DataAccess → Core`. `Core → Contracts`. `Draft → Core, DataAccess`. `Tigl → Core, DataAccess, Contracts`.

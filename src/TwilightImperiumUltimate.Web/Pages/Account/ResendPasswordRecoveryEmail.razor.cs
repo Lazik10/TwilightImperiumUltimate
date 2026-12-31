@@ -4,40 +4,34 @@ namespace TwilightImperiumUltimate.Web.Pages.Account;
 
 public partial class ResendPasswordRecoveryEmail
 {
-    private bool _passwordRecoveryEmailSendSuccess;
-    private bool _recoveryEmailSend;
-    private bool _disableButton;
-
-    private ResendPasswordRecoveryEmailModel PasswordRecoveryModel { get; set; } = new ResendPasswordRecoveryEmailModel();
+    private readonly AccountSubmission _submission = new();
+    private bool _succeeded;
 
     [Inject]
     private ITwilightImperiumApiHttpClient HttpClient { get; set; } = default!;
 
-    private async Task ResendPasswordRecoveryEmailCode()
+    private ResendPasswordRecoveryEmailModel PasswordRecoveryModel { get; } = new();
+
+    private Task ResendPasswordRecoveryEmailCode() => _succeeded ? Task.CompletedTask : _submission.RunAsync(SubmitAsync);
+
+    private async Task<string> SubmitAsync()
     {
-        if (_disableButton || string.IsNullOrEmpty(PasswordRecoveryModel.Email))
-            return;
-
-        _disableButton = true;
-        _recoveryEmailSend = false;
-
-        var request = new ResendPasswordRecoveryEmailRequest { Email = PasswordRecoveryModel.Email, };
-        var result = await HttpClient.PostAsync<ResendPasswordRecoveryEmailRequest, ResendPasswordRecoveryEmailResponse>(Paths.ApiPath_ForgotPassword, request, default);
-        var statusCode = result.StatusCode;
-
-        if (statusCode == System.Net.HttpStatusCode.OK)
+        var request = new ResendPasswordRecoveryEmailRequest { Email = PasswordRecoveryModel.Email };
+        var result = await HttpClient.PostAsync<ResendPasswordRecoveryEmailRequest, ResendPasswordRecoveryEmailResponse>(Paths.ApiPath_ForgotPassword, request);
+        if (result.StatusCode == HttpStatusCode.OK && result.Response.Success)
         {
-            _passwordRecoveryEmailSendSuccess = true;
-            _recoveryEmailSend = true;
-            PasswordRecoveryModel = new ResendPasswordRecoveryEmailModel();
-            StateHasChanged();
-        }
-        else
-        {
-            _passwordRecoveryEmailSendSuccess = false;
+            _succeeded = true;
+            return Strings.Login_PasswordRecoveryEmailSend;
         }
 
-        _recoveryEmailSend = true;
-        _disableButton = false;
+        return result.StatusCode switch
+        {
+            HttpStatusCode.TooManyRequests => AccountSubmission.RateLimited,
+            HttpStatusCode.NotFound => Strings.ResourceManager.GetString("Login_PasswordRecoveryAccountNotFound", Strings.Culture)!,
+            HttpStatusCode.Conflict => Strings.ResourceManager.GetString("Login_PasswordRecoveryNotConfirmed", Strings.Culture)!,
+            HttpStatusCode.ServiceUnavailable => Strings.ResourceManager.GetString("Login_PasswordRecoveryDeliveryFailed", Strings.Culture)!,
+            HttpStatusCode.BadRequest => Strings.Login_PasswordRecoveryEmailSendFailed,
+            _ => AccountSubmission.Unavailable,
+        };
     }
 }

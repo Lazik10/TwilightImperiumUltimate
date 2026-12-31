@@ -247,9 +247,12 @@ public partial class DiscordAuthController(
         }
 
         _logger.LogInformation("Discord profiles were linked to a website account.");
-        var resultStatus = asyncProfileFound && tiglProfileFound
-            ? "success"
-            : asyncProfileFound || tiglProfileFound ? "partial" : "profiles-not-found";
+        var resultStatus = (asyncProfileFound, tiglProfileFound) switch
+        {
+            (true, true) => "success",
+            (false, false) => "profiles-not-found",
+            _ => "partial",
+        };
         return Redirect(GetDiscordLinkResultUrl(resultStatus));
     }
 

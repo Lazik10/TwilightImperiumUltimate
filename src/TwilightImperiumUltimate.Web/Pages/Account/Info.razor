@@ -1,4 +1,4 @@
-﻿@page "/account/info"
+@page "/account/info"
 @using TwilightImperiumUltimate.Web.Resources
 @using TwilightImperiumUltimate.Web.Pages
 
@@ -94,6 +94,7 @@
                 <ResponsiveLabel Text="@Strings.User_Email.TrimEnd(':')" />
                 <ResponsiveTextBox Id="info-email"
                                     Name="email"
+                                    Disabled="true"
                                     AutoComplete="email"
                                     AriaDescribedBy="info-email-validation"
                                     Placeholder="@Strings.User_Email.TrimEnd(':')"

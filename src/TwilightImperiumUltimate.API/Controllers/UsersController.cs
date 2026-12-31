@@ -1,4 +1,5 @@
-﻿using TwilightImperiumUltimate.Business.Logic.Users;
+using System.Security.Claims;
+using TwilightImperiumUltimate.Business.Logic.Users;
 using TwilightImperiumUltimate.Contracts.ApiContracts.User;
 using TwilightImperiumUltimate.Contracts.DTOs.User;
 
@@ -39,25 +40,19 @@ public class UsersController(
     // POST: api/users/email
     [HttpPost]
     [Route("email")]
-    [AllowAnonymous]
     public async Task<ActionResult<IApiResponse<TwilightImperiumUserDto>>> GetUserInfoByEmail(UserByEmailRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var user = await _mediator.Send(new GetUserByEmailQuery(request.Email), cancellationToken);
+        var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(id))
+            return Forbid();
+
+        var user = await _mediator.Send(new GetUserByIdQuery(id), cancellationToken);
+        if (!string.Equals(user.Email, request.Email, StringComparison.OrdinalIgnoreCase))
+            return Forbid();
+
         return Ok(new ApiResponse<TwilightImperiumUserDto>() { Success = true, Data = user });
-    }
-
-    // POST: api/users/login-and-email-check
-    [HttpPost]
-    [Route("login-and-email-check")]
-    [AllowAnonymous]
-    public async Task<ActionResult<IApiResponse<UserRegistrationPrecheckResponse>>> CheckRegistrationInformation(UserRegisterationPrecheckRequest request, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-
-        var response = await _mediator.Send(new CheckRegistrationInfoQuery(request.Email, request.Username), cancellationToken);
-        return Ok(new ApiResponse<UserRegistrationPrecheckResponse>() { Success = true, Data = response });
     }
 
     // PUT: api/users/update
@@ -65,24 +60,16 @@ public class UsersController(
     [Route("update")]
     public async Task<ActionResult<IApiResponse<TwilightImperiumUserDto>>> UpdateUser(TwilightImperiumUserDto user, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(user);
+        if (User.FindFirstValue(ClaimTypes.NameIdentifier) != user.Id)
+            return Forbid();
+
         var response = await _mediator.Send(new UpdateUserCommand(user), cancellationToken);
 
         if (response.Success)
             return Ok(response);
         else
             return Conflict(response);
-    }
-
-    // PUT: api/users/user-name-update
-    [HttpPut]
-    [Route("user-name-update")]
-    [AllowAnonymous]
-    public async Task<ActionResult<IApiResponse<TwilightImperiumUserDto>>> UpdateUserName(TwilightImperiumUserDto user, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(user);
-
-        var dbUser = await _mediator.Send(new UpdateUserNameCommand(user.Email ?? string.Empty, user.UserName ?? string.Empty), cancellationToken);
-        return Ok(new ApiResponse<TwilightImperiumUserDto>() { Success = true, Data = dbUser });
     }
 
     // GET: api/users/roles
@@ -108,7 +95,7 @@ public class UsersController(
     // POST: api/users/add-role
     [HttpPost]
     [Route("add-role")]
-    [AllowAnonymous]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<IApiResponse<AddRoleToUserResponse>>> AddRoleToUser(AddRoleToUserRequest addUserRoleRequest, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(addUserRoleRequest);
@@ -120,6 +107,7 @@ public class UsersController(
     // POST: api/users/remove-role
     [HttpPost]
     [Route("remove-role")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<IApiResponse<RemoveRoleFromUserResponse>>> RemoveRoleFromUser(RemoveRoleFromUserRequest removeRoleFromUser, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(removeRoleFromUser);

@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.OpenApi;
@@ -29,15 +30,25 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<IAsyncStatisticsSnapshotOperations, AsyncStatisticsSnapshotOperations>();
 
         services.AddAuthorization();
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy("account", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 15, Window = TimeSpan.FromMinutes(1) }));
+        });
         services.AddEndpointsApiExplorer();
         services.AddIdentityApiEndpoints<TwilightImperiumUser>(options =>
             {
                 options.SignIn.RequireConfirmedEmail = true;
+                options.User.RequireUniqueEmail = true;
             })
             .AddRoles<IdentityRole>()
+            .AddSignInManager<AccountSignInManager>()
             .AddEntityFrameworkStores<TwilightImperiumDbContext>();
         services.AddScoped<IRoleStore<IdentityRole>, RoleStore<IdentityRole, TwilightImperiumDbContext>>();
-        services.AddScoped<IUserStore<TwilightImperiumUser>, UserStore<TwilightImperiumUser, IdentityRole, TwilightImperiumDbContext>>();
+        services.AddScoped<UserStore<TwilightImperiumUser, IdentityRole, TwilightImperiumDbContext>>();
+        services.AddScoped<IUserStore<TwilightImperiumUser>>(provider => provider.GetRequiredService<UserStore<TwilightImperiumUser, IdentityRole, TwilightImperiumDbContext>>());
         services.AddScoped<IUserClaimStore<TwilightImperiumUser>, UserStore<TwilightImperiumUser, IdentityRole, TwilightImperiumDbContext>>();
         services.AddScoped<IUserRoleStore<TwilightImperiumUser>, UserStore<TwilightImperiumUser, IdentityRole, TwilightImperiumDbContext>>();
         services.AddSingleton<IEmailSender<TwilightImperiumUser>, IdentityEmailSender>();

@@ -4,40 +4,36 @@ namespace TwilightImperiumUltimate.Web.Pages.Account;
 
 public partial class ResendConfirmationEmail
 {
-    private bool _confirmationEmailSendSuccess;
-    private bool _confirmationEmailSend;
-    private bool _disableButton;
-
-    private ResendConfirmationEmailCodeModel ConfirmationEmailModel { get; set; } = new ResendConfirmationEmailCodeModel();
+    private readonly AccountSubmission _submission = new();
+    private bool _succeeded;
 
     [Inject]
     private ITwilightImperiumApiHttpClient HttpClient { get; set; } = default!;
 
-    private async Task ResendConfirmationEmailCode()
+    private ResendConfirmationEmailCodeModel ConfirmationEmailModel { get; } = new();
+
+    private bool HasError => !_submission.IsBusy && !string.IsNullOrEmpty(_submission.Message);
+
+    private Task ResendConfirmationEmailCode() => _succeeded ? Task.CompletedTask : _submission.RunAsync(SubmitAsync);
+
+    private async Task<string> SubmitAsync()
     {
-        if (_disableButton || string.IsNullOrEmpty(ConfirmationEmailModel.Email))
-            return;
-
-        _confirmationEmailSend = false;
-        _disableButton = true;
-
-        var request = new ResendConfirmEmailRequest { Email = ConfirmationEmailModel.Email, };
-        var result = await HttpClient.PostAsync<ResendConfirmEmailRequest, ResendConfirmEmailResponse>(Paths.ApiPath_ResendConfirmationEmail, request, default);
-        var statusCode = result.StatusCode;
-
-        if (statusCode == HttpStatusCode.OK)
+        var request = new ResendConfirmEmailRequest { Email = ConfirmationEmailModel.Email.Trim() };
+        var result = await HttpClient.PostAsync<ResendConfirmEmailRequest, ResendConfirmEmailResponse>(Paths.ApiPath_ResendConfirmationEmail, request);
+        if (result.StatusCode == HttpStatusCode.OK && result.Response.Success)
         {
-            _confirmationEmailSendSuccess = true;
-            _confirmationEmailSend = true;
-            ConfirmationEmailModel = new ResendConfirmationEmailCodeModel();
-            StateHasChanged();
-        }
-        else
-        {
-            _confirmationEmailSendSuccess = false;
+            _succeeded = true;
+            return result.Response.AlreadyConfirmed
+                ? Strings.ResourceManager.GetString("Login_EmailAlreadyConfirmed", Strings.Culture)!
+                : Strings.Login_ConfirmationEmailSent;
         }
 
-        _confirmationEmailSend = true;
-        _disableButton = false;
+        return result.StatusCode switch
+        {
+            HttpStatusCode.TooManyRequests => AccountSubmission.RateLimited,
+            HttpStatusCode.ServiceUnavailable => Strings.ResourceManager.GetString("Login_ConfirmationDeliveryFailed", Strings.Culture)!,
+            HttpStatusCode.BadRequest => Strings.Login_ConfirmationEmailSentFail,
+            _ => AccountSubmission.Unavailable,
+        };
     }
 }

@@ -1,0 +1,8 @@
+/* Override the theme's white text only for the confirmation result. */
+.confirmation-status ::deep .confirmation-success {
+    color: lawngreen !important;
+}
+
+.confirmation-status ::deep .confirmation-failure {
+    color: red !important;
+}

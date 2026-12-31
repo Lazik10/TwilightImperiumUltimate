@@ -13,6 +13,8 @@ public sealed class UserRepositoryTests
         var dbUser = new TwilightImperiumUser
         {
             Id = "website-user",
+            UserName = "player",
+            Email = "player@example.org",
             AsyncPlayerProfileId = 42,
             TiglPlayerProfileId = 17,
         };
@@ -25,6 +27,8 @@ public sealed class UserRepositoryTests
 
         UserRepository.UpdateDbUser(dbUser, update);
 
+        dbUser.UserName.Should().Be("player");
+        dbUser.Email.Should().Be("player@example.org");
         dbUser.AsyncPlayerProfileId.Should().Be(42);
         dbUser.TiglPlayerProfileId.Should().Be(17);
     }

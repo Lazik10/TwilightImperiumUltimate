@@ -1,4 +1,4 @@
-﻿using System.Net.Http.Headers;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -97,7 +97,9 @@ public class TwilightImperiumApiHttpClient : ITwilightImperiumApiHttpClient
     public async Task<bool> GetAsync(string query, string endpointPath, CancellationToken cancellationToken = default)
     {
         Uri uri = new(string.Concat(_httpClient.BaseAddress, endpointPath, query));
-        HttpResponseMessage response = await _httpClient.GetAsync(uri, cancellationToken);
+        using var response = await _httpClient.GetAsync(uri, cancellationToken);
+        if (response.StatusCode is not (HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized or HttpStatusCode.NotFound))
+            response.EnsureSuccessStatusCode();
 
         return response.IsSuccessStatusCode;
     }
@@ -138,11 +140,12 @@ public class TwilightImperiumApiHttpClient : ITwilightImperiumApiHttpClient
             Uri uri = new(string.Concat(_httpClient.BaseAddress, endpointPath));
             await SetAuthorizationHeaderAsync(cancellationToken);
 
-            HttpResponseMessage response = await _httpClient.PostAsJsonAsync(uri, request, cancellationToken);
+            using var response = await _httpClient.PostAsJsonAsync(uri, request, cancellationToken);
 
             if (response.IsSuccessStatusCode)
             {
-                if (response.Content.Headers.ContentLength == 0)
+                if (response.Content.Headers.ContentLength == 0 ||
+                    (response.Content.Headers.ContentLength is null && (await response.Content.ReadAsByteArrayAsync(cancellationToken)).Length == 0))
                 {
                     return (new TResponse(), response.StatusCode);
                 }
@@ -152,9 +155,6 @@ public class TwilightImperiumApiHttpClient : ITwilightImperiumApiHttpClient
             }
             else
             {
-                var errorResponse = await response.Content.ReadAsStringAsync(cancellationToken);
-                Log.Warning("Error while posting data to endpoint: {EndpointPath}. Status Code: {StatusCode}. Error: {Error}", endpointPath, response.StatusCode, errorResponse);
-
                 switch (response.StatusCode)
                 {
                     case HttpStatusCode.Unauthorized:
@@ -323,7 +323,7 @@ public class TwilightImperiumApiHttpClient : ITwilightImperiumApiHttpClient
         }
         else
         {
-            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            _httpClient.DefaultRequestHeaders.Authorization = string.IsNullOrEmpty(token) ? null : new AuthenticationHeaderValue("Bearer", token);
         }
 
         if (!string.IsNullOrEmpty(_apiKey) && !_httpClient.DefaultRequestHeaders.Contains("x-api-key"))

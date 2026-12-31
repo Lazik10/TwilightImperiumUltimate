@@ -4,9 +4,8 @@ namespace TwilightImperiumUltimate.Web.Pages.Account;
 
 public partial class PasswordReset
 {
-    private bool _passwordResetFailed;
-    private bool _resetingPassword;
-    private string _errorMessage = string.Empty;
+    private AccountSubmission _submission = new();
+    private bool _finished;
 
     [Parameter]
     [SupplyParameterFromQuery(Name = "code")]
@@ -15,55 +14,44 @@ public partial class PasswordReset
     [Inject]
     private ITwilightImperiumApiHttpClient HttpClient { get; set; } = default!;
 
-    [Inject]
-    private NavigationManager NavigationManager { get; set; } = default!;
-
-    private ResetPasswordModel ResetPasswordModel { get; set; } = new ResetPasswordModel();
+    private ResetPasswordModel ResetPasswordModel { get; set; } = new();
 
     protected override void OnParametersSet()
     {
-        if (!string.IsNullOrEmpty(Code))
-        {
-            ResetPasswordModel.ResetCode = Code;
-        }
+        if (ResetPasswordModel.ResetCode == Code)
+            return;
+
+        _submission = new();
+        _finished = false;
+        ResetPasswordModel = new() { ResetCode = Code };
     }
 
-    private async Task ResetPassword()
-    {
-        _errorMessage = string.Empty;
-        _passwordResetFailed = false;
-        _resetingPassword = true;
+    private Task ResetPassword() => _finished ? Task.CompletedTask : _submission.RunAsync(SubmitAsync);
 
-        var passwordRequest = new ResetPasswordRequest
+    private async Task<string> SubmitAsync()
+    {
+        var model = ResetPasswordModel;
+        var request = new ResetPasswordRequest
         {
-            Email = ResetPasswordModel.Email,
-            NewPassword = ResetPasswordModel.NewPassword,
-            ResetCode = ResetPasswordModel.ResetCode,
+            Email = model.Email,
+            NewPassword = model.NewPassword,
+            ResetCode = model.ResetCode,
         };
 
-        var result = await HttpClient.PostAsync<ResetPasswordRequest, PasswordResetResponse>(Paths.ApiPath_ResetPassword, passwordRequest, default);
-        var statusCode = result.StatusCode;
-
-        if (statusCode == HttpStatusCode.OK)
+        var result = await HttpClient.PostAsync<ResetPasswordRequest, PasswordResetResponse>(Paths.ApiPath_ResetPassword, request);
+        if (result.StatusCode == HttpStatusCode.OK && model == ResetPasswordModel)
         {
-            _passwordResetFailed = false;
-            ResetPasswordModel = new ResetPasswordModel();
-            NavigationManager.NavigateTo(Pages.Index);
-            StateHasChanged();
-        }
-        else
-        {
-            _errorMessage = Strings.PasswordReset_FailedUnknown;
-            _passwordResetFailed = true;
+            _finished = true;
+            model.NewPassword = string.Empty;
+            model.ConfirmNewPassword = string.Empty;
+            return Strings.ResourceManager.GetString("PasswordReset_Success", Strings.Culture)!;
         }
 
-        _resetingPassword = false;
-    }
-
-    private void ResetPasswordFailed()
-    {
-        _errorMessage = Strings.PasswordReset_CredentialsInvalid;
-        _passwordResetFailed = true;
-        StateHasChanged();
+        return result.StatusCode switch
+        {
+            HttpStatusCode.TooManyRequests => AccountSubmission.RateLimited,
+            HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.NotFound or HttpStatusCode.Gone => Strings.PasswordReset_CredentialsInvalid,
+            _ => AccountSubmission.Unavailable,
+        };
     }
 }

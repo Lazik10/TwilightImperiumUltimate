@@ -1,0 +1,4 @@
+.registration-status ::deep .registration-success {
+    /* Override the theme's white text only for the registration confirmation. */
+    color: lawngreen !important;
+}

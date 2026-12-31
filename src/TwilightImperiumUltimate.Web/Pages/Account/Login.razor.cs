@@ -1,18 +1,13 @@
-using System.Net;
-using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Forms;
 using TwilightImperiumUltimate.Web.Models.Account;
-using TwilightImperiumUltimate.Web.Resources;
 using TwilightImperiumUltimate.Web.Services.Authentication;
 
 namespace TwilightImperiumUltimate.Web.Pages.Account;
 
-public partial class Login
+public sealed partial class Login : IDisposable
 {
-    private bool _showLoginFailed;
-    private bool _loggingIn;
-    private string _reasonWhyLoginFailed = string.Empty;
+    private readonly AccountSubmission _submission = new();
+    private readonly CancellationTokenSource _lifetime = new();
 
     [Inject]
     private NavigationManager NavigationManager { get; set; } = default!;
@@ -23,39 +18,41 @@ public partial class Login
     [Inject]
     private AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
 
-    private LoginModel LoginModel { get; set; } = new LoginModel();
+    private LoginModel LoginModel { get; } = new();
 
-    private async Task LoginUser(EditContext editContext)
+    public void Dispose()
     {
-        if (_loggingIn)
-            return;
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
-        _showLoginFailed = false;
-        _loggingIn = true;
-        _reasonWhyLoginFailed = string.Empty;
+    private Task LoginUser() => _submission.RunAsync(SubmitAsync);
 
-        var (loginSuccess, statusCode) = await LoginService.LoginAsync(LoginModel, CancellationToken.None);
+    private void ResendConfirmation() => NavigationManager.NavigateTo(Pages.ResendConfirmationEmail);
 
-        if (loginSuccess)
+    private void RestorePassword() => NavigationManager.NavigateTo(Pages.ResendPasswordRecoveryEmail);
+
+    private async Task<string> SubmitAsync()
+    {
+        var token = _lifetime.Token;
+        var (success, status) = await LoginService.LoginAsync(LoginModel, token);
+        token.ThrowIfCancellationRequested();
+        if (!success)
         {
-            var authStateProvider = AuthenticationStateProvider as TwilightImperiumAuthenticationStateProvider;
-            if (authStateProvider is not null)
+            return status switch
             {
-                await authStateProvider.NotifyUserLogin();
-            }
-
-            NavigationManager.NavigateTo(Pages.Index);
-        }
-        else
-        {
-            _reasonWhyLoginFailed = statusCode switch
-            {
-                HttpStatusCode.Unauthorized => Strings.Login_FailedUnauthorized,
-                _ => Strings.Login_FailedUknown,
+                HttpStatusCode.TooManyRequests => AccountSubmission.RateLimited,
+                >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError and not HttpStatusCode.RequestTimeout => Strings.Login_FailedUnauthorized,
+                _ => AccountSubmission.Unavailable,
             };
-            _showLoginFailed = true;
         }
 
-        _loggingIn = false;
+        if (AuthenticationStateProvider is TwilightImperiumAuthenticationStateProvider provider)
+            await provider.NotifyUserLogin();
+
+        token.ThrowIfCancellationRequested();
+        NavigationManager.NavigateTo(Pages.Index);
+        return string.Empty;
     }
 }
