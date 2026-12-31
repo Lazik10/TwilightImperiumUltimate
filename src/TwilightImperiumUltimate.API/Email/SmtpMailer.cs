@@ -1,8 +1,10 @@
-﻿using System.Web;
+using System.Net.Sockets;
 using MailKit.Net.Smtp;
+using MailKit.Security;
 using Microsoft.Extensions.Options;
 using MimeKit;
 using TwilightImperiumUltimate.API.Options;
+using TwilightImperiumUltimate.Business.Email;
 using TwilightImperiumUltimate.Core.Entities.Users;
 
 namespace TwilightImperiumUltimate.API.Email;
@@ -12,9 +14,7 @@ public class SmtpMailer(
     IOptions<FrontendOptions> frontendOptions,
     ILogger<SmtpMailer> logger) : IDisposable
 {
-    private readonly SmtpOptions _smtpOptions = smtpOptions.Value;
-    private readonly FrontendOptions _frontendOptions = frontendOptions.Value;
-    private readonly ILogger<SmtpMailer> _logger = logger;
+    private const int TimeoutMilliseconds = 30000;
 
     public void Dispose()
     {
@@ -22,94 +22,99 @@ public class SmtpMailer(
         GC.SuppressFinalize(this);
     }
 
-    public async Task SendConfirmationLinkAsync(TwilightImperiumUser user, string email, string confirmationLink)
+    /// <summary>Sends registration confirmation directly to the user's email address.</summary>
+    /// <param name="user">The persisted Identity user.</param>
+    /// <param name="code">The Base64Url-encoded confirmation token, without URL or HTML escaping.</param>
+    /// <returns>A task completing after SMTP acceptance.</returns>
+    /// <exception cref="AccountEmailException">Configuration or delivery failed.</exception>
+    public Task SendRegistrationConfirmationAsync(TwilightImperiumUser user, string code)
     {
         ArgumentNullException.ThrowIfNull(user);
-
-        _logger.LogInformation("Sending confirmation email to {User} with {EmailAddress} email address", user.UserName, email);
-
-        confirmationLink = GetConfirmationEmailBody(confirmationLink);
-
-        await SendEmailAsync(email, "Confirmation Email", confirmationLink);
+        return SendEmailAsync(user.Email, "Confirmation Email", links => links.Confirmation(user.Id, code));
     }
 
-    public async Task SendPasswordResetCodeAsync(TwilightImperiumUser user, string email, string resetCode)
+    public Task SendConfirmationLinkAsync(TwilightImperiumUser user, string email, string confirmationLink)
     {
         ArgumentNullException.ThrowIfNull(user);
-
-        _logger.LogInformation("Sending password reset code to {User} with {EmailAddress} email address", user.UserName, email);
-
-        resetCode = GetResetPasswordEmailBody(resetCode);
-
-        await SendEmailAsync(email, "Password Reset Code", resetCode);
+        return SendEmailAsync(email, "Confirmation Email", links => links.ConfirmationFromLink(confirmationLink));
     }
 
-    public async Task SendPasswordResetLinkAsync(TwilightImperiumUser user, string email, string resetLink)
+    public Task SendPasswordResetCodeAsync(TwilightImperiumUser user, string email, string resetCode)
     {
         ArgumentNullException.ThrowIfNull(user);
+        return SendEmailAsync(email, "Password Reset Code", links => links.PasswordReset(resetCode));
+    }
 
-        _logger.LogInformation("Sending password reset link to {User} with {EmailAddress} email address", user.UserName, email);
-
-        await SendEmailAsync(email, "Password Reset Link", resetLink);
+    public Task SendPasswordResetLinkAsync(TwilightImperiumUser user, string email, string resetLink)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        return SendEmailAsync(email, "Password Reset Link", links => links.PasswordResetFromLink(resetLink));
     }
 
     protected virtual void Dispose(bool disposing)
     {
     }
 
-    private Uri CreateConfirmEmailLinkUrl(Uri confirmationLink)
+    private static bool IsDeliveryFailure(Exception error) => error is
+        IOException or SocketException or TimeoutException or OperationCanceledException or
+        MailKit.CommandException or MailKit.ProtocolException or AuthenticationException or
+        System.Security.Authentication.AuthenticationException or NotSupportedException or
+        InvalidOperationException or ArgumentException or FormatException or ParseException or OptionsValidationException;
+
+    private async Task SendEmailAsync(string? to, string subject, Func<AccountEmailLinks, string> createBody)
     {
-        // Construct the new URL
-        var newUrlBase = _frontendOptions.Url;
+        try
+        {
+            var smtp = smtpOptions.Value;
+            ArgumentException.ThrowIfNullOrWhiteSpace(smtp.Host);
+            ArgumentOutOfRangeException.ThrowIfLessThan(smtp.Port, 1);
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(smtp.Port, 65535);
+            ArgumentException.ThrowIfNullOrWhiteSpace(smtp.Username);
+            ArgumentException.ThrowIfNullOrWhiteSpace(smtp.Password);
+            ArgumentException.ThrowIfNullOrWhiteSpace(smtp.SenderEmail);
+            ArgumentException.ThrowIfNullOrWhiteSpace(to);
 
-        var newUrlPath = $"account{confirmationLink.PathAndQuery}";
+            using var message = new MimeMessage();
+            message.From.Add(new MailboxAddress(smtp.Sender, smtp.SenderEmail));
+            message.To.Add(new MailboxAddress(string.Empty, to));
+            message.Subject = subject;
+            message.Body = new TextPart("html") { Text = createBody(new AccountEmailLinks(frontendOptions.Value.Url)) };
 
-        // Construct the new Uri using Uri class
-        var newUri = new Uri(newUrlBase!, newUrlPath);
+            using var timeout = new CancellationTokenSource(TimeoutMilliseconds);
+            using var client = new SmtpClient { Timeout = TimeoutMilliseconds };
+            var security = smtp.EnableSsl ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
+            await client.ConnectAsync(smtp.Host, smtp.Port, security, timeout.Token);
+            client.AuthenticationMechanisms.Remove("XOAUTH2");
+            await client.AuthenticateAsync(smtp.Username, smtp.Password, timeout.Token);
+            await client.SendAsync(message, timeout.Token);
 
-        return newUri;
+            // The server has accepted the message. A failed QUIT must not prompt a retry.
+            try
+            {
+                await client.DisconnectAsync(true, timeout.Token);
+            }
+            catch (Exception error) when (IsDeliveryFailure(error))
+            {
+                LogFailure(error.GetType().Name, accepted: true);
+            }
+        }
+        catch (Exception error) when (IsDeliveryFailure(error))
+        {
+            LogFailure(error.GetType().Name, accepted: false);
+            throw new AccountEmailException();
+        }
     }
 
-    private Uri CreateResetPasswordEmailLinkUrl(string resetCode)
+    // Never pass transport exceptions to the logger: they may include addresses or server responses.
+    private void LogFailure(string failureType, bool accepted)
     {
-        var newUrlBase = _frontendOptions.Url;
-        var encoded = Uri.EscapeDataString(resetCode);
-        var newUrlPath = $"account/password-reset?code={encoded}";
-        var newUri = new Uri(newUrlBase!, newUrlPath);
-
-        return newUri;
-    }
-
-    private string GetConfirmationEmailBody(string confirmationLink)
-    {
-        var uri = new Uri(confirmationLink);
-        var newConfirmationLink = CreateConfirmEmailLinkUrl(uri);
-        return $"<a href=\"{newConfirmationLink}\">Click here to confirm your email</a>";
-    }
-
-    private string GetResetPasswordEmailBody(string resetCode)
-    {
-        var newResetPasswordLink = CreateResetPasswordEmailLinkUrl(resetCode);
-        return $"<a href=\"{newResetPasswordLink}\">Click here to reset your password</a>";
-    }
-
-    private async Task SendEmailAsync(string to, string subject, string body)
-    {
-        using var client = new SmtpClient();
-
-        await client.ConnectAsync(_smtpOptions.Host, _smtpOptions.Port, _smtpOptions.EnableSsl);
-        client.AuthenticationMechanisms.Remove("XOAUTH2");
-        await client.AuthenticateAsync(_smtpOptions.Username, _smtpOptions.Password);
-
-        var message = new MimeMessage();
-        message.From.Add(new MailboxAddress(_smtpOptions.Sender, _smtpOptions.SenderEmail));
-        message.To.Add(new MailboxAddress(string.Empty, to));
-        message.Subject = subject;
-        message.Body = new TextPart("html") { Text = body };
-
-        await client.SendAsync(message);
-        await client.DisconnectAsync(true);
-
-        message.Dispose();
+        if (accepted)
+        {
+            logger.LogWarning("SMTP disconnect failed after account email acceptance ({FailureType}).", failureType);
+        }
+        else
+        {
+            logger.LogError("Account email delivery failed ({FailureType}).", failureType);
+        }
     }
 }

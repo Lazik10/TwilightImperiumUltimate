@@ -315,7 +315,21 @@ Rules:
 Summary:
 
 - API uses Identity API endpoints with bearer token authentication.
+- `POST /register` requires `userName`, `email` and `password`. Deploy Web and API together. Identity creates a unique-email account and adds `User` in one transaction before SMTP. A 200 also covers an already registered email; 202 means the account was saved but confirmation needs a retry. A 409 means the public username is taken. The anonymous precheck and rename routes are retired; role changes require `Admin`.
+- `POST /login` still uses the `email` JSON field, accepting either email or username. Email confirmation and lockout remain enforced. The shared account request limit is 15 per minute per remote IP for registration, login, resend, forgot and reset. Behind a proxy, configure trusted forwarded headers so clients do not share the proxy's limit.
+- Before rollout, check existing normalized email addresses for duplicates and verify the seeded `User` role. No historical account is automatically renamed or granted privileges. Users whose old username is their email can sign in by email after confirmation.
 - Web uses a custom `AuthenticationStateProvider` and local storage-backed auth state.
+
+#### Local account email check
+
+1. Use an isolated development database and start the API and Web in Development. Set API `Frontend:Url` to the actual Web origin (default `https://localhost:7299/`, not the API port). Use API **Manage User Secrets** or environment variables for `Smtp:Host`, `Smtp:Port`, `Smtp:Username`, `Smtp:Password`, `Smtp:Sender`, `Smtp:SenderEmail` and `Smtp:EnableSsl`. Use implicit TLS (`true`, typically 465) or required STARTTLS (`false`, typically 587). Never put credentials in Web or commit them.
+2. Use a test mailbox you control or an authenticated TLS mail capture server. Register with a distinct username. Verify the centered green success message, inbox reminder and countdown from 10 to 1 before the redirect to Login. Check the username and role, verify login is blocked before confirmation, then open the email on the machine running Web. No public tunnel is needed. Test both login identifiers after confirmation.
+   Verify valid and invalid confirmation links show a centered green success or red failure message respectively. Both results count down from 5 to 1 before redirecting to Login. Navigating away should cancel the redirect.
+   Check autofill across Login, Registration, resend and password recovery (white text on black). Log In stays disabled without changing its label while pending. Verify failed login feedback still appears above the form.
+3. Request a password reset, open the link on the same machine, enter the account email and a new password, and verify the new password works and the old password and reused reset link do not.
+4. With SMTP unconfigured, register a different test account. Expect a saved-account warning. Retry via resend: expect a red error and no redirect. Restore SMTP and retry. Check sanitized API mail logs and the mailbox/spam folder; SMTP acceptance is not proof of delivery.
+5. `POST /resendConfirmationEmail` checks Identity before sending. A 200 returns `success: true` with `alreadyConfirmed: true` (no email) or `false` (SMTP accepted). Both show a green message and redirect to Login after five seconds. Invalid or unmatched addresses (400), throttling (429) and mail failures (503) keep the form available. Deploy API and Web together. The public resend response reveals account existence and confirmation status even with rate limiting.
+6. `POST /forgotPassword` returns 200 after SMTP acceptance (green message, Login redirect after five seconds), 404 for no account, 409 for an unconfirmed account, 429 when throttled and 503 on mail failure; errors keep the form available. This also reveals account existence and confirmation status. Deploy API and Web together.
 
 ### Authorization
 

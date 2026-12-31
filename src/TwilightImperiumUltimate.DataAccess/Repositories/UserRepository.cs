@@ -17,10 +17,8 @@ public class UserRepository(
         ArgumentNullException.ThrowIfNull(dbUser);
         ArgumentNullException.ThrowIfNull(user);
 
-        dbUser.UserName = user.UserName;
         dbUser.FirstName = user.FirstName;
         dbUser.LastName = user.LastName;
-        dbUser.Email = user.Email;
         dbUser.Age = user.Age;
         dbUser.PhoneNumber = user.PhoneNumber;
         dbUser.UserInfo = user.UserInfo;
@@ -63,7 +61,7 @@ public class UserRepository(
         await using var dbContext = await _context.CreateDbContextAsync();
         var dbUser = await dbContext.Users.FindAsync(user.Id);
 
-        if (dbUser is null)
+        if (dbUser is null || dbUser.Email != user.Email || dbUser.UserName != user.UserName)
             return false;
 
         UpdateDbUser(dbUser, user);

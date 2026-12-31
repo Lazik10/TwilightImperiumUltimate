@@ -8,6 +8,10 @@ public class ResetPasswordModelValidator : AbstractValidator<ResetPasswordModel>
 {
     public ResetPasswordModelValidator()
     {
+        RuleFor(x => x.Email)
+            .NotEmpty().WithMessage(ValidationMessages.Register_EmptyEmail)
+            .EmailAddress().WithMessage(ValidationMessages.Register_EmailNotValid);
+
         RuleFor(x => x.ResetCode)
             .NotEmpty().WithMessage(ValidationMessages.ResetPassword_EmptyResetCode);
 

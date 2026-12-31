@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -118,7 +118,19 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Login_EmptyUsername" xml:space="preserve">
+    <value>Enter your username or email address.</value>
+  </data>
+  <data name="Register_UserNameRequirements" xml:space="preserve">
+    <value>Username can contain only English letters, digits, periods, underscores, hyphens and plus signs.</value>
+  </data>
+  <data name="Register_EmptyUserName" xml:space="preserve">
     <value>Username is required.</value>
+  </data>
+  <data name="Register_UserNameLength" xml:space="preserve">
+    <value>Username cannot exceed 256 characters.</value>
+  </data>
+  <data name="Register_EmailLength" xml:space="preserve">
+    <value>Email cannot exceed 256 characters.</value>
   </data>
   <data name="Login_EmptyPassword" xml:space="preserve">
     <value>Password is required.</value>
@@ -184,7 +196,7 @@
     <value>Password is required.</value>
   </data>
   <data name="ResetPassword_EmptyResetCode" xml:space="preserve">
-    <value>Password reset code cannot be empty!</value>
+    <value>Open the full link in your recovery email or request a new link.</value>
   </data>
   <data name="ResetPassword_PasswordOneDigit" xml:space="preserve">
     <value>Password must contain at least one digit.</value>

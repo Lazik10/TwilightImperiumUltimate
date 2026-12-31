@@ -1,55 +1,44 @@
-using System.Globalization;
-using System.Text;
 using TwilightImperiumUltimate.Web.Services.User;
 
 namespace TwilightImperiumUltimate.Web.Pages.Account;
 
 public partial class ConfirmEmail
 {
-    private bool _confirmSuccess;
-    private bool _confirmFinished;
+    private AccountSubmission _submission = new();
+    private (string? Id, string? Code)? _link;
+    private bool _confirmed;
 
     [Parameter]
     [SupplyParameterFromQuery(Name = "userId")]
-    public string Id { get; set; } = string.Empty;
+    public string? Id { get; set; }
 
     [Parameter]
     [SupplyParameterFromQuery(Name = "code")]
-    public string Code { get; set; } = string.Empty;
+    public string? Code { get; set; }
 
     [Inject]
     private IUserService UserService { get; set; } = default!;
 
-    [Inject]
-    private NavigationManager NavigationManager { get; set; } = default!;
-
-    protected override async Task OnInitializedAsync()
+    protected override Task OnParametersSetAsync()
     {
-        _confirmSuccess = false;
-        _confirmFinished = false;
+        if (_link == (Id, Code))
+            return Task.CompletedTask;
 
-        var result = await UserService.ConfirmEmailAsync(Id, Code);
-
-        _confirmSuccess = result;
-        _confirmFinished = true;
-
-        StateHasChanged();
-
-        if (_confirmSuccess)
-        {
-            await NavigateToIndexPage();
-        }
+        _link = (Id, Code);
+        _confirmed = false;
+        _submission = new();
+        return _submission.RunAsync(ConfirmAsync);
     }
 
-    private string UserIdConfirmingMessage()
+    private async Task<string> ConfirmAsync()
     {
-        CompositeFormat userIdMessage = CompositeFormat.Parse(Strings.ConfirmEmail_UserId);
-        return string.Format(CultureInfo.InvariantCulture, userIdMessage, Id);
-    }
+        var submission = _submission;
+        if (string.IsNullOrWhiteSpace(Id) || string.IsNullOrWhiteSpace(Code) || !await UserService.ConfirmEmailAsync(Id, Code))
+            return Strings.ConfirmEmail_UserEmailValidationFailed;
 
-    private async Task NavigateToIndexPage()
-    {
-        await Task.Delay(7000);
-        NavigationManager.NavigateTo(Pages.Index, false);
+        if (submission == _submission)
+            _confirmed = true;
+
+        return Strings.ConfirmEmail_UserEmailValidationSuccess;
     }
 }

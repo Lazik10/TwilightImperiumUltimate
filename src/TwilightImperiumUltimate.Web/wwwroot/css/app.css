@@ -1,3 +1,10 @@
+/* Browser autofill overrides normal background and text colors, even on focus. */
+:is(input, textarea, select):is(:autofill, :-webkit-autofill) {
+    box-shadow: inset 0 0 0 100vmax var(--color-black) !important;
+    -webkit-text-fill-color: var(--color-white) !important;
+    caret-color: var(--color-white);
+}
+
 /* ==================== FONTS ====================== */
 @font-face {
     font-family: 'Bodoni'; /* Twilight Imperium logo font */

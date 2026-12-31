@@ -1,0 +1,8 @@
+/* Override the theme's white text only for the confirmation result. */
+.resend-status ::deep .resend-success {
+    color: lawngreen !important;
+}
+
+.resend-status ::deep .resend-error {
+    color: red !important;
+}

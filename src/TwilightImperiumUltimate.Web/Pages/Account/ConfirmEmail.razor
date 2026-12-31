@@ -1,24 +1,26 @@
-﻿@page "/account/confirmEmail"
+@page "/account/confirmEmail"
 @using TwilightImperiumUltimate.Web.Resources
 
 <PageTitle>@Strings.ConfirmEmail_Title_PageTitle</PageTitle>
 
 <Page>
-    
     <ResponsiveHeading Level="1" Text="@Strings.ConfirmEmail_Title" />
-
-    @if (!string.IsNullOrEmpty(Id))
+    <div class="confirmation-status" role="status">
+        @if (_submission.IsBusy)
+        {
+            <ResponsiveText Text="@Strings.ConfirmEmail_UserId" CenterText="true" />
+        }
+        else if (_confirmed)
+        {
+            <ResponsiveText Text="@_submission.Message" CenterText="true" TextColor="TextColor.Green" FontSize="lg" CssClass="confirmation-success mt-md mb-md" />
+        }
+        else
+        {
+            <ResponsiveText Text="@_submission.Message" CenterText="true" TextColor="TextColor.Red" FontSize="lg" CssClass="confirmation-failure mt-md mb-md" />
+        }
+    </div>
+    @if (!_submission.IsBusy)
     {
-        <ResponsiveText Text="@UserIdConfirmingMessage()" CenterText="true" CssClass="mb-xl" />
+        <LoginCountdown @key="_submission" Seconds="5" />
     }
-
-    @if (_confirmFinished)
-    {
-        <ResponsiveText Text="@(_confirmSuccess ? Strings.ConfirmEmail_UserEmailValidationSuccess : Strings.ConfirmEmail_UserEmailValidationFailed)"
-                        CenterText="true"
-                        FontSize="lg"
-                        TextColor="@(_confirmSuccess ? TextColor.Green : TextColor.Red)"
-                        CssClass="mt-md mb-md" />
-    }
-
 </Page>

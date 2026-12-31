@@ -27,7 +27,6 @@ public static class ServiceCollectionExtensions
             options =>
             options.UseSqlServer(configuration.GetConnectionString(DbConnectionStringName))
                    .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)
-                   .EnableSensitiveDataLogging()
                    .EnableDetailedErrors(),
             contextLifetime: ServiceLifetime.Transient,
             optionsLifetime: ServiceLifetime.Singleton);

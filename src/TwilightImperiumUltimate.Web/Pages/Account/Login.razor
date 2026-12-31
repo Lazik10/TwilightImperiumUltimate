@@ -1,4 +1,4 @@
-﻿@page "/account/login"
+@page "/account/login"
 @using TwilightImperiumUltimate.Web.Resources
 
 <PageTitle>@Strings.Page_AccountLogin_PageTitle</PageTitle>
@@ -6,22 +6,21 @@
 <Page>
         <ResponsiveHeading Level="1" Text="@Strings.Login_Title" />
 
-        @if (_showLoginFailed)
-        {
-            <ResponsiveText Text="@_reasonWhyLoginFailed" CenterText="true" TextColor="TextColor.Red" CssClass="mt-md mb-md" />
-        }
+    <p role="status">@_submission.Message</p>
 
+    <div @oninput="_submission.Clear">
         <ResponsiveForm Model="LoginModel"
                         OnValidSubmit="LoginUser"
-                        IsSubmitting="_loggingIn"
+                        OnInvalidSubmit="_submission.Clear"
+                        IsSubmitting="_submission.IsBusy"
                         SubmitText="@Strings.Login_Login"
                         SubmittingText="@Strings.Login_Login"
-                        ValidationDisplay="Enums.ValidationDisplay.Summary"
                         Columns="1"
                         CssClass="mb-xl">
 
             <ResponsiveFormField Id="login-username" Label="@Strings.Login_Username" For="@(() => LoginModel.Email)" Required="true">
                 <ResponsiveTextBox Id="login-username"
+                                   Disabled="_submission.IsBusy"
                                    Name="username"
                                    AutoComplete="username"
                                    AriaDescribedBy="login-username-validation"
@@ -31,6 +30,7 @@
 
             <ResponsiveFormField Id="login-password" Label="@Strings.Login_Password" For="@(() => LoginModel.Password)" Required="true">
                 <ResponsivePassword Id="login-password"
+                                    Disabled="_submission.IsBusy"
                                     Name="password"
                                     AutoComplete="current-password"
                                     AriaDescribedBy="login-password-validation"
@@ -39,11 +39,12 @@
             </ResponsiveFormField>
 
         </ResponsiveForm>
+    </div>
 
-        <ResponsiveButtonGroup CssClass="mt-lg mb-lg" GroupStyle="ButtonGroupStyle.RowFill">
-            <ResponsiveButton ButtonText="@Strings.Login_ConfirmationEmail" OnClick="@(() => NavigationManager.NavigateTo(Pages.ResendConfirmationEmail))" />
-            <ResponsiveButton ButtonText="@Strings.Login_ForgotPassword" OnClick="@(() => NavigationManager.NavigateTo(Pages.ResendPasswordRecoveryEmail))" />
-        </ResponsiveButtonGroup>
+    <ResponsiveButtonGroup CssClass="mt-lg mb-lg" GroupStyle="ButtonGroupStyle.RowFill">
+        <ResponsiveButton ButtonText="@Strings.Login_ConfirmationEmail" OnClick="ResendConfirmation" />
+        <ResponsiveButton ButtonText="@Strings.Login_ForgotPassword" OnClick="RestorePassword" />
+    </ResponsiveButtonGroup>
 
 </Page>
 

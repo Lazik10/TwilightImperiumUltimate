@@ -220,13 +220,25 @@
     <value>Confirm Email | TI4 Ultimate</value>
   </data>
   <data name="ConfirmEmail_UserEmailValidationFailed" xml:space="preserve">
-    <value>Email confirmation failed.</value>
+    <value>This confirmation link is incomplete, invalid or expired. Request a new email or try logging in.</value>
   </data>
   <data name="ConfirmEmail_UserEmailValidationSuccess" xml:space="preserve">
     <value>Email confirmed successfully.</value>
   </data>
   <data name="ConfirmEmail_UserId" xml:space="preserve">
-    <value>Confirming email for user ID: {0}</value>
+    <value>Confirming your email…</value>
+  </data>
+  <data name="Account_RateLimited" xml:space="preserve">
+    <value>Too many requests. Please wait before trying again.</value>
+  </data>
+  <data name="Account_Unavailable" xml:space="preserve">
+    <value>We couldn’t complete the request. Check your connection and try again later.</value>
+  </data>
+  <data name="Register_MailUnavailable" xml:space="preserve">
+    <value>Your account was saved, but confirmation email is unavailable. Use “Resend confirmation email” later.</value>
+  </data>
+  <data name="PasswordReset_Success" xml:space="preserve">
+    <value>Your password has changed. Log in with your new password.</value>
   </data>
   <data name="CultureKey" xml:space="preserve">
     <value>BlazorCulture</value>
@@ -499,10 +511,16 @@
     <value>Resend confirmation email</value>
   </data>
   <data name="Login_ConfirmationEmailSent" xml:space="preserve">
-    <value>The confirmation email has been successfully sent.</value>
+    <value>Confirmation email sent. Check your inbox and spam folder.</value>
+  </data>
+  <data name="Login_EmailAlreadyConfirmed" xml:space="preserve">
+    <value>Your account is already confirmed.</value>
+  </data>
+  <data name="Login_ConfirmationDeliveryFailed" xml:space="preserve">
+    <value>We couldn’t send the confirmation email. Please try again later.</value>
   </data>
   <data name="Login_ConfirmationEmailSentFail" xml:space="preserve">
-    <value>Your email has already been confirmed or account with this email address doesn't exist.</value>
+    <value>We couldn’t process the request. Check the email address and try again later.</value>
   </data>
   <data name="Login_Email" xml:space="preserve">
     <value>Email</value>
@@ -511,7 +529,7 @@
     <value>Login failed for unknown reason.</value>
   </data>
   <data name="Login_FailedUnauthorized" xml:space="preserve">
-    <value>Login failed. Check your credentials or make sure your email is confirmed!</value>
+    <value>Check your username or email and password. If you still can’t log in, resend the confirmation email or reset your password.</value>
   </data>
   <data name="Login_ForgotPassword" xml:space="preserve">
     <value>Restore Password</value>
@@ -532,10 +550,19 @@
     <value>Password Recovery</value>
   </data>
   <data name="Login_PasswordRecoveryEmailSend" xml:space="preserve">
-    <value>The password recovery code has been successfully sent.</value>
+    <value>Password recovery email sent successfully. Check your inbox and spam folder.</value>
+  </data>
+  <data name="Login_PasswordRecoveryAccountNotFound" xml:space="preserve">
+    <value>No account exists with this email address.</value>
+  </data>
+  <data name="Login_PasswordRecoveryNotConfirmed" xml:space="preserve">
+    <value>Your account is not confirmed yet. Confirm your account before recovering the password.</value>
+  </data>
+  <data name="Login_PasswordRecoveryDeliveryFailed" xml:space="preserve">
+    <value>The password recovery email could not be sent. Please try again later.</value>
   </data>
   <data name="Login_PasswordRecoveryEmailSendFailed" xml:space="preserve">
-    <value>Email for password recovery couldn't be send because there is no account registered with this email address.</value>
+    <value>We couldn’t process the request. Check the email address and try again later.</value>
   </data>
   <data name="Login_ResendConfirmationEmail" xml:space="preserve">
     <value>Resend confirmation email</value>
@@ -1063,13 +1090,13 @@
     <value>Tools</value>
   </data>
   <data name="PasswordReset_CredentialsInvalid" xml:space="preserve">
-    <value>Unable to reset password. Credentials does not meet requirements or reset code is invalid!</value>
+    <value>Check the email address and password requirements. If the link is invalid or expired, request a new recovery email.</value>
   </data>
   <data name="PasswordReset_FailedUnknown" xml:space="preserve">
     <value>Password reset failed!</value>
   </data>
   <data name="Password_PasswordReset" xml:space="preserve">
-    <value>Change passowrd</value>
+    <value>Change password</value>
   </data>
   <data name="Password_ResetCode" xml:space="preserve">
     <value>Reset Code</value>
@@ -1105,25 +1132,31 @@
     <value>Email</value>
   </data>
   <data name="Register_FailedBadRequest" xml:space="preserve">
-    <value>Account with this email address / username already exists.</value>
+    <value>Invalid registration details. Check your email address, username and password requirements.</value>
   </data>
   <data name="Register_FailedCredentials" xml:space="preserve">
     <value>Unable to register new account. Credential requirements were not met.</value>
   </data>
   <data name="Register_FailedUnknown" xml:space="preserve">
-    <value>Unable to register new account with these credentials.</value>
+    <value>We couldn’t verify registration. Your account may have been saved. Check your inbox, try logging in or reset your password before registering again.</value>
   </data>
   <data name="Register_Password" xml:space="preserve">
     <value>Password</value>
   </data>
   <data name="Register_Redirect" xml:space="preserve">
-    <value>You will be redirected to login page shortly.</value>
+    <value>Redirecting to the Login page in {0} seconds.</value>
+  </data>
+  <data name="Register_RedirectOneSecond" xml:space="preserve">
+    <value>Redirecting to the Login page in 1 second.</value>
   </data>
   <data name="Register_Register" xml:space="preserve">
     <value>Register</value>
   </data>
   <data name="Register_RegistrationSucceeded" xml:space="preserve">
-    <value>Your account has been registered successfully! Please visit your email to confirm your account.</value>
+    <value>Account has been registered successfully.</value>
+  </data>
+  <data name="Register_CheckInbox" xml:space="preserve">
+    <value>Check your inbox and spam folder for a confirmation link.</value>
   </data>
   <data name="Register_Title" xml:space="preserve">
     <value>Register New Account</value>
@@ -2154,7 +2187,7 @@ Brandon Williams&lt;/p&gt;</value>
     <value>Archive link:</value>
   </data>
   <data name="Registration_UsernameExists" xml:space="preserve">
-    <value>Account with this username already exists.</value>
+    <value>That username is unavailable. Choose another username.</value>
   </data>
   <data name="Registration_EmailExists" xml:space="preserve">
     <value>Account with this email already exists.</value>

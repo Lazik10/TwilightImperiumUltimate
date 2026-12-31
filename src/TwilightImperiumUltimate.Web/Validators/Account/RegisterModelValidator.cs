@@ -9,8 +9,16 @@ public class RegisterModelValidator : AbstractValidator<RegistrationModel>
     public RegisterModelValidator()
     {
         RuleFor(x => x.Email)
+            .Cascade(CascadeMode.Stop)
             .NotEmpty().WithMessage(ValidationMessages.Register_EmptyEmail)
+            .MaximumLength(256).WithMessage(Message("Register_EmailLength"))
             .EmailAddress().WithMessage(ValidationMessages.Register_EmailNotValid);
+
+        RuleFor(x => x.UserName)
+            .NotEmpty().WithMessage(Message("Register_EmptyUserName"))
+            .MaximumLength(256).WithMessage(Message("Register_UserNameLength"))
+            .Must(name => string.IsNullOrEmpty(name) || name.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-' or '+'))
+            .WithMessage(Message("Register_UserNameRequirements"));
 
         RuleFor(x => x.Password)
             .NotEmpty().WithMessage(ValidationMessages.Register_EmptyPassword)
@@ -23,4 +31,6 @@ public class RegisterModelValidator : AbstractValidator<RegistrationModel>
         RuleFor(x => x.ConfirmPassword)
             .Equal(x => x.Password).WithMessage(ValidationMessages.Register_ConfirmPasswordMatch);
     }
+
+    private static string Message(string key) => ValidationMessages.ResourceManager.GetString(key, ValidationMessages.Culture)!;
 }

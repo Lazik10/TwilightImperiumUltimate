@@ -7,16 +7,28 @@ public class IdentityEmailSender(SmtpMailer smtpMailer) : IEmailSender<TwilightI
 {
     public async Task SendConfirmationLinkAsync(TwilightImperiumUser user, string email, string confirmationLink)
     {
-        await smtpMailer.SendConfirmationLinkAsync(user, email, confirmationLink);
+        await SendPrivatelyAsync(() => smtpMailer.SendConfirmationLinkAsync(user, email, confirmationLink));
     }
 
     public async Task SendPasswordResetCodeAsync(TwilightImperiumUser user, string email, string resetCode)
     {
-        await smtpMailer.SendPasswordResetCodeAsync(user, email, resetCode);
+        await SendPrivatelyAsync(() => smtpMailer.SendPasswordResetCodeAsync(user, email, resetCode));
     }
 
     public async Task SendPasswordResetLinkAsync(TwilightImperiumUser user, string email, string resetLink)
     {
-        await smtpMailer.SendPasswordResetLinkAsync(user, email, resetLink);
+        await SendPrivatelyAsync(() => smtpMailer.SendPasswordResetLinkAsync(user, email, resetLink));
+    }
+
+    private static async Task SendPrivatelyAsync(Func<Task> send)
+    {
+        try
+        {
+            await send();
+        }
+        catch (AccountEmailException)
+        {
+            // Already logged by SmtpMailer. Identity must not disclose whether the account exists.
+        }
     }
 }

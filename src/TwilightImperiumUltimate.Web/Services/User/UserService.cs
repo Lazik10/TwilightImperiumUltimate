@@ -33,7 +33,7 @@ public class UserService(
 
     public Task<ClaimsPrincipal> GetCurrentUserClaimsPrincipalAsync()
     {
-        if (_currentUser is not null && _currentUser.Roles.Count > 0)
+        if (_currentUser is not null)
         {
             var claims = new List<Claim>
                 {
@@ -58,7 +58,7 @@ public class UserService(
     public async Task<(bool LoginSuccess, HttpStatusCode StatusCode)> TryLoginUserAsync(LoginModel loginModel, CancellationToken cancellationToken)
     {
         (LoginResponse response, HttpStatusCode statusCode) = await _httpClient.PostAsync<LoginModel, LoginResponse>(Paths.ApiPath_AccountLogin, loginModel, cancellationToken);
-        if (statusCode == HttpStatusCode.OK)
+        if (statusCode == HttpStatusCode.OK && !string.IsNullOrWhiteSpace(response.AccessToken))
         {
             await _localStorage.SetItemAsync("authentication", response, cancellationToken);
             await _httpClient.SetAuthorizationHeaderAsync(cancellationToken, response.AccessToken);
@@ -67,6 +67,8 @@ public class UserService(
             {
                 return (true, statusCode);
             }
+
+            await LogoutUserAsync(cancellationToken);
         }
 
         return (false, statusCode);
@@ -76,7 +78,7 @@ public class UserService(
     {
         var authenticationStore = await _localStorage.GetItemAsync<LoginResponse>("authentication", cancellationToken);
 
-        if (authenticationStore is not null)
+        if (!string.IsNullOrWhiteSpace(authenticationStore?.AccessToken))
         {
             await _httpClient.SetAuthorizationHeaderAsync(cancellationToken, authenticationStore.AccessToken);
 
@@ -85,7 +87,7 @@ public class UserService(
             {
                 var user = await GetLoginUserAsync(email, cancellationToken);
                 await SetCurrentUserAsync(user);
-                return true;
+                return user is not null;
             }
         }
 
@@ -104,7 +106,7 @@ public class UserService(
             {
                 var user = await GetLoginUserAsync(email, cancellationToken);
                 await SetCurrentUserAsync(user);
-                return true;
+                return user is not null;
             }
         }
 
@@ -136,7 +138,10 @@ public class UserService(
 
     public async Task<bool> ConfirmEmailAsync(string userId, string code, CancellationToken cancellationToken = default)
     {
-        var query = $"?userId={userId}&code={code}";
+        if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(code))
+            return false;
+
+        var query = $"?userId={Uri.EscapeDataString(userId)}&code={Uri.EscapeDataString(code)}";
         var success = await _httpClient.GetAsync(query, Paths.ApiPath_AccountConfirmEmail, cancellationToken);
 
         return success;
@@ -147,7 +152,7 @@ public class UserService(
         var accountInfoRequest = new AccountInfoRequest { Email = email };
 
         var (response, statusCode) = await _httpClient.PostAsync<AccountInfoRequest, ApiResponse<TwilightImperiumUserDto>>(Paths.ApiPath_UserByEmail, accountInfoRequest, cancellationToken);
-        if (statusCode == HttpStatusCode.OK)
+        if (statusCode == HttpStatusCode.OK && response.Success && !string.IsNullOrEmpty(response.Data?.Id))
             return _mapper.Map<TwilightImperiumUser>(response.Data);
 
         return null;
@@ -156,21 +161,21 @@ public class UserService(
     private async Task<(string Email, HttpStatusCode StatusCode)> GetLoginUserManageInfoAsync(CancellationToken cancellationToken)
     {
         var (response, statusCode) = await _httpClient.GetAsync<ManageInfoResponse>(Paths.ApiPath_ManageInfo, cancellationToken: cancellationToken);
-        if (statusCode == HttpStatusCode.OK)
-            return (response!.Email, statusCode);
+        if (statusCode == HttpStatusCode.OK && !string.IsNullOrWhiteSpace(response?.Email))
+            return (response.Email, statusCode);
 
-        return (string.Empty, statusCode);
+        return (string.Empty, statusCode == HttpStatusCode.OK ? HttpStatusCode.BadGateway : statusCode);
     }
 
     private async Task<bool> TryUpdateStorageTokensFromRefreshTokenAsync(CancellationToken cancellationToken)
     {
         var authenticationStore = await _localStorage.GetItemAsync<LoginResponse>("authentication", cancellationToken);
 
-        if (authenticationStore is not null)
+        if (!string.IsNullOrWhiteSpace(authenticationStore?.RefreshToken))
         {
             var refreshTokenRequest = new RefreshTokenRequest { RefreshToken = authenticationStore.RefreshToken ?? string.Empty };
             var (response, statusCode) = await _httpClient.PostAsync<RefreshTokenRequest, LoginResponse>(Paths.ApiPath_AccountRefreshToken, refreshTokenRequest, cancellationToken);
-            if (statusCode == HttpStatusCode.OK)
+            if (statusCode == HttpStatusCode.OK && !string.IsNullOrWhiteSpace(response.AccessToken))
             {
                 await _localStorage.SetItemAsync("authentication", response, cancellationToken);
                 await _httpClient.SetAuthorizationHeaderAsync(cancellationToken, response.AccessToken!);
@@ -189,8 +194,8 @@ public class UserService(
         var request = _mapper.Map<TwilightImperiumUserDto>(_currentUser);
         var (response, statusCode) = await _httpClient.PostAsync<TwilightImperiumUserDto, ApiResponse<ItemListDto<RoleDto>>>(Paths.ApiPath_UserRoles, request, cancellationToken);
 
-        if (statusCode == HttpStatusCode.OK)
-            return response!.Data!.Items.Select(x => x.Name).ToList();
+        if (statusCode == HttpStatusCode.OK && response.Data?.Items is not null)
+            return response.Data.Items.Select(x => x.Name).ToList();
 
         return new List<string>();
     }

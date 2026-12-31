@@ -35,11 +35,25 @@ app.UseCors(builder => builder
     .AllowAnyHeader());
 
 app.UseSession();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseHttpsRedirection();
 app.MapControllers();
-app.MapIdentityApi<TwilightImperiumUser>();
+app.MapIdentityApi<TwilightImperiumUser>().Add(endpoint =>
+{
+    var route = (endpoint as RouteEndpointBuilder)?.RoutePattern.RawText?.Trim('/');
+    if (route is "register" or "resendConfirmationEmail" or "forgotPassword")
+    {
+        // RegistrationController handles account creation and confirmation delivery outcomes.
+        endpoint.Metadata.Add(new SuppressMatchingMetadata());
+        endpoint.Metadata.Add(new ExcludeFromDescriptionAttribute());
+    }
+    else if (route is "login" or "resetPassword")
+    {
+        endpoint.Metadata.Add(new Microsoft.AspNetCore.RateLimiting.EnableRateLimitingAttribute("account"));
+    }
+});
 
 Console.WriteLine($"Environment: {app.Environment.EnvironmentName}");
 
